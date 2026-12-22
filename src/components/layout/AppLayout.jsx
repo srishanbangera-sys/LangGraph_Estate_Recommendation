@@ -52,7 +52,8 @@ export default function AppLayout() {
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
       const saved = localStorage.getItem('proppilot_sidebar_width');
-      if (saved) return Math.max(190, Math.min(parseInt(saved, 10), 480));
+      const width = Number.parseInt(saved, 10);
+      if (Number.isFinite(width)) return Math.max(190, Math.min(width, 480));
     } catch {}
     return 260;
   });
