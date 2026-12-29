@@ -31,6 +31,7 @@ export function useLangGraphChat() {
   // Cross-device sync status: 'connected' | 'connecting' | 'disconnected'
   const [syncStatus, setSyncStatus] = useState('disconnected');
   const isRemoteSyncRef = useRef(false);
+  const streamRequestRef = useRef(0);
 
   // Navigation & View mode: 'feed' or 'dashboard'
   const [rightPanelMode, setRightPanelMode] = useState('feed'); // 'feed' | 'dashboard'
@@ -144,6 +145,8 @@ export function useLangGraphChat() {
   const handleSendMessage = useCallback(async (customText) => {
     const textToSend = (typeof customText === 'string' ? customText : inputValue).trim();
     if (!textToSend || isStreaming) return;
+    const requestId = ++streamRequestRef.current;
+    const isCurrentRequest = () => streamRequestRef.current === requestId;
 
     // Reset input immediately
     setInputValue('');
@@ -191,6 +194,7 @@ export function useLangGraphChat() {
       history: messages,
       filters: userExtracted,
       onChunk: (chunk) => {
+        if (!isCurrentRequest()) return;
         setMessages(prev => prev.map(msg => {
           if (msg.id === assistantMessageId) {
             return {
@@ -202,9 +206,11 @@ export function useLangGraphChat() {
         }));
       },
       onToolCall: (toolName, args) => {
+        if (!isCurrentRequest()) return;
         console.log(`[LangGraph Tool Call] ${toolName}:`, args);
       },
       onComplete: (fullResponse, matchedPropertyIds) => {
+        if (!isCurrentRequest()) return;
         setIsStreaming(false);
 
         // Extract any additional filters inferred from assistant response
@@ -238,6 +244,7 @@ export function useLangGraphChat() {
         }
       },
       onError: (err) => {
+        if (!isCurrentRequest()) return;
         setIsStreaming(false);
         setMessages(prev => prev.map(msg => {
           if (msg.id === assistantMessageId) {
@@ -273,6 +280,8 @@ export function useLangGraphChat() {
   }, [handleSendMessage]);
 
   const handleNewChat = useCallback(() => {
+    // Ignore callbacks from a reply belonging to the previous conversation.
+    streamRequestRef.current += 1;
     setMessages([]);
     setInputValue('');
     setIsStreaming(false);
