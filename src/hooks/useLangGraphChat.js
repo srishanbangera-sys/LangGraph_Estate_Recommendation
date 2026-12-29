@@ -60,7 +60,7 @@ export function useLangGraphChat() {
       if (remoteState.savedPropertyIds && Array.isArray(remoteState.savedPropertyIds)) {
         setSavedPropertyIds(new Set(remoteState.savedPropertyIds));
       }
-      if (remoteState.messages && Array.isArray(remoteState.messages) && remoteState.messages.length > 0) {
+      if (Array.isArray(remoteState.messages)) {
         setMessages(remoteState.messages);
       }
       if (remoteState.currentMapLocation) {
